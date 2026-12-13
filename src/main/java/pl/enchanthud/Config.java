@@ -18,6 +18,8 @@ public class Config {
     public float scale = 1.0f;
     public int range = 32;
     public boolean playersOnly = true;
+    public boolean enabled = true;
+    public boolean showDurability = true;
 
     public static Config load() {
         try {

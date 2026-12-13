@@ -1,5 +1,6 @@
 package pl.enchanthud;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -7,6 +8,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -26,7 +28,7 @@ public record Panel(Component title, List<Row> rows) {
     public record Row(ItemStack stack, List<Component> lines) {}
 
     /** Zwraca null, gdy cel nie ma na sobie niczego. */
-    public static Panel of(LivingEntity target) {
+    public static Panel of(LivingEntity target, Config config) {
         List<Row> rows = new ArrayList<>();
         for (EquipmentSlot slot : SLOTS) {
             ItemStack stack = target.getItemBySlot(slot);
@@ -39,22 +41,36 @@ public record Panel(Component title, List<Row> rows) {
             }
             lines.sort((a, b) -> a.getString().compareToIgnoreCase(b.getString()));
             if (lines.isEmpty()) lines.add(Component.literal("brak enchantów"));
+            if (config.showDurability && stack.isDamageableItem()) {
+                lines.add(durability(stack.getMaxDamage() - stack.getDamageValue(), stack.getMaxDamage()));
+            }
             rows.add(new Row(stack, lines));
         }
         return rows.isEmpty() ? null : new Panel(target.getName(), rows);
     }
 
+    /** Ile wytrzymałości zostało: zielony, żółty albo czerwony. */
+    private static Component durability(int left, int max) {
+        int percent = Math.round(100f * left / max);
+        ChatFormatting color = percent > 50 ? ChatFormatting.GREEN
+                : percent > 20 ? ChatFormatting.YELLOW : ChatFormatting.RED;
+        return Component.literal("Zostało: " + left + "/" + max + " (" + percent + "%)").withStyle(color);
+    }
+
     /** Przykład do ekranu ustawień. */
-    public static Panel sample() {
+    public static Panel sample(Config config) {
         return new Panel(Component.literal("Przeciwnik"), List.of(
-                new Row(new ItemStack(Items.DIAMOND_HELMET), List.of(
-                        Component.literal("Protection IV"), Component.literal("Unbreaking III"))),
-                new Row(new ItemStack(Items.DIAMOND_CHESTPLATE), List.of(
-                        Component.literal("Protection IV"), Component.literal("Thorns III"))),
-                new Row(new ItemStack(Items.DIAMOND_LEGGINGS), List.of(
-                        Component.literal("Blast Protection IV"))),
-                new Row(new ItemStack(Items.DIAMOND_BOOTS), List.of(
-                        Component.literal("Feather Falling IV"), Component.literal("Depth Strider III")))));
+                sampleRow(config, Items.DIAMOND_HELMET, 300, 363, "Protection IV", "Unbreaking III"),
+                sampleRow(config, Items.DIAMOND_CHESTPLATE, 210, 528, "Protection IV", "Thorns III"),
+                sampleRow(config, Items.DIAMOND_LEGGINGS, 60, 495, "Blast Protection IV"),
+                sampleRow(config, Items.DIAMOND_BOOTS, 400, 429, "Feather Falling IV", "Depth Strider III")));
+    }
+
+    private static Row sampleRow(Config config, Item item, int left, int max, String... names) {
+        List<Component> lines = new ArrayList<>();
+        for (String name : names) lines.add(Component.literal(name));
+        if (config.showDurability) lines.add(durability(left, max));
+        return new Row(new ItemStack(item), lines);
     }
 
     private int lineHeight(Font font) {
