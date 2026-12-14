@@ -2,77 +2,50 @@ package pl.enchanthud;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Przeciąganie tabelki myszką, scroll zmienia rozmiar. */
-public class ConfigScreen extends Screen {
-    private final Config config;
+/** Główny ekran: przeciąganie tabelki myszką, scroll zmienia rozmiar. */
+public class ConfigScreen extends HudScreen {
     private Panel preview;
     private boolean dragging;
     private double grabX;
     private double grabY;
 
     public ConfigScreen(Config config) {
-        super(Component.literal("Enchant HUD"));
-        this.config = config;
-        this.preview = Panel.sample(config);
+        super("Enchant HUD", config, null);
     }
 
     @Override
     protected void init() {
-        int left = width / 2 - 152;
+        preview = Panel.sample(config);
+        int left = width / 2 - 122;
         int right = width / 2 + 2;
 
-        addRenderableWidget(Button.builder(enabledLabel(), b -> {
-            config.enabled = !config.enabled;
-            b.setMessage(enabledLabel());
-        }).bounds(left, height - 100, 150, 20).build());
-        addRenderableWidget(Button.builder(durabilityLabel(), b -> {
-            config.showDurability = !config.showDurability;
-            b.setMessage(durabilityLabel());
-            preview = Panel.sample(config);
-        }).bounds(right, height - 100, 150, 20).build());
-
         addRenderableWidget(Button.builder(Component.literal("Mniejsze (-)"), b -> resize(-0.1f))
-                .bounds(left, height - 76, 150, 20).build());
+                .bounds(left, height - 94, 120, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Większe (+)"), b -> resize(0.1f))
-                .bounds(right, height - 76, 150, 20).build());
-
-        addRenderableWidget(Button.builder(targetsLabel(), b -> {
-            config.playersOnly = !config.playersOnly;
-            b.setMessage(targetsLabel());
-        }).bounds(left, height - 52, 150, 20).build());
+                .bounds(right, height - 94, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Opcje..."),
+                        b -> minecraft.setScreen(new OptionsScreen(config, this)))
+                .bounds(left, height - 72, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Wygląd..."),
+                        b -> minecraft.setScreen(new LookScreen(config, this)))
+                .bounds(right, height - 72, 120, 20).build());
+        addRenderableWidget(Button.builder(Component.literal("Nazwy enchantów..."),
+                        b -> minecraft.setScreen(new NamesScreen(config, this)))
+                .bounds(left, height - 50, 120, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Reset pozycji"), b -> {
             Config fresh = new Config();
             config.x = fresh.x;
             config.y = fresh.y;
             config.scale = fresh.scale;
-        }).bounds(right, height - 52, 150, 20).build());
-
+        }).bounds(right, height - 50, 120, 20).build());
         addRenderableWidget(Button.builder(Component.literal("Gotowe"), b -> onClose())
-                .bounds(width / 2 - 100, height - 28, 200, 20).build());
-    }
-
-    private Component enabledLabel() {
-        return Component.literal("Mod: " + (config.enabled ? "WŁĄCZONY" : "WYŁĄCZONY"));
-    }
-
-    private Component durabilityLabel() {
-        return Component.literal("Wytrzymałość: " + (config.showDurability ? "tak" : "nie"));
-    }
-
-    private Component targetsLabel() {
-        return Component.literal("Cele: " + (config.playersOnly ? "tylko gracze" : "gracze i moby"));
+                .bounds(width / 2 - 60, height - 26, 120, 20).build());
     }
 
     private void resize(float change) {
         config.scale = clamp(config.scale + change, 0.5f, 2.0f);
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, width, height, 0x60000000);
     }
 
     @Override
@@ -85,6 +58,8 @@ public class ConfigScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // Przyciski mają pierwszeństwo, gdyby tabelka na nie zachodziła.
+        if (super.mouseClicked(mouseX, mouseY, button)) return true;
         int px = preview.screenX(config, width);
         int py = preview.screenY(config, height);
         if (button == 0
@@ -95,7 +70,7 @@ public class ConfigScreen extends Screen {
             grabY = mouseY - py;
             return true;
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return false;
     }
 
     @Override
@@ -122,16 +97,5 @@ public class ConfigScreen extends Screen {
 
     private static float clamp(float value, float min, float max) {
         return Math.max(min, Math.min(max, value));
-    }
-
-    @Override
-    public void onClose() {
-        config.save();
-        super.onClose();
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
     }
 }

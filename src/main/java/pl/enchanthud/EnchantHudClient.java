@@ -12,6 +12,10 @@ import net.minecraft.world.entity.LivingEntity;
 import org.lwjgl.glfw.GLFW;
 
 public class EnchantHudClient implements ClientModInitializer {
+    private Panel last;
+    private long lastSeen;
+    private Object lastLevel;
+
     @Override
     public void onInitializeClient() {
         Config config = Config.load();
@@ -38,13 +42,23 @@ public class EnchantHudClient implements ClientModInitializer {
 
         HudRenderCallback.EVENT.register((graphics, delta) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (!config.enabled || mc.options.hideGui || mc.screen instanceof ConfigScreen) return;
+            if (!config.enabled || mc.level == null) {
+                last = null;
+                return;
+            }
+            if (mc.options.hideGui || mc.screen instanceof HudScreen) return;
 
             LivingEntity target = Targeting.find(mc, config, delta.getGameTimeDeltaPartialTick(true));
-            if (target == null) return;
-
-            Panel panel = Panel.of(target, config);
-            if (panel != null) panel.draw(graphics, config);
+            long now = System.currentTimeMillis();
+            if (target != null) {
+                // Zapamiętujemy kopię danych, więc po zjechaniu celownikiem nic się już nie aktualizuje.
+                last = Panel.of(target, config);
+                lastSeen = now;
+                lastLevel = mc.level;
+            } else if (lastLevel != mc.level || now - lastSeen >= config.linger * 1000L) {
+                last = null;
+            }
+            if (last != null) last.draw(graphics, config);
         });
     }
 }

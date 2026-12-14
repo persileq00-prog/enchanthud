@@ -20,6 +20,20 @@ public class Config {
     public boolean playersOnly = true;
     public boolean enabled = true;
     public boolean showDurability = true;
+    public boolean compact = false;
+    public boolean lowWarning = true;
+    /** Ile sekund tabelka zostaje po zjechaniu celownikiem (0-5). */
+    public int linger = 1;
+    public int bgRed = 16;
+    public int bgGreen = 16;
+    public int bgBlue = 16;
+    public int bgOpacity = 70;
+    /** Własne nazwy: id enchantu -> tekst. */
+    public java.util.Map<String, String> names = new java.util.HashMap<>();
+
+    public int background() {
+        return (Math.round(bgOpacity * 2.55f) << 24) | (bgRed << 16) | (bgGreen << 8) | bgBlue;
+    }
 
     public static Config load() {
         try {
